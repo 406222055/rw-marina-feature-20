@@ -19,6 +19,16 @@ const stateLabel = {
 let berths = [];
 let toastTimer = null;
 
+const reservationFilter = {
+  vesselName: "",
+  dateFrom: "",
+  dateTo: "",
+  page: 1,
+  pageSize: 10
+};
+
+let searchDebounceTimer = null;
+
 function $(selector) {
   return document.querySelector(selector);
 }
@@ -85,7 +95,8 @@ function renderBerths(items) {
   });
 }
 
-function renderReservations(items) {
+function renderReservations(result) {
+  const { items, total, page, totalPages, pageSize } = result;
   $("#reservationList").innerHTML =
     items
       .map(
@@ -106,6 +117,34 @@ function renderReservations(items) {
         `
       )
       .join("") || '<p class="empty">暂无预约记录</p>';
+
+  renderPagination({ total, page, totalPages, pageSize });
+}
+
+function renderPagination({ total, page, totalPages, pageSize }) {
+  $("#reservationTotal").textContent = `共 ${total} 条记录，每页 ${pageSize} 条`;
+  $("#pageIndicator").textContent = `第 ${page} / ${totalPages || 1} 页`;
+  $("#prevPage").disabled = page <= 1;
+  $("#nextPage").disabled = page >= totalPages || totalPages === 0;
+}
+
+async function loadReservations() {
+  const params = new URLSearchParams();
+  if (reservationFilter.vesselName) {
+    params.append("vesselName", reservationFilter.vesselName);
+  }
+  if (reservationFilter.dateFrom) {
+    params.append("dateFrom", reservationFilter.dateFrom);
+  }
+  if (reservationFilter.dateTo) {
+    params.append("dateTo", reservationFilter.dateTo);
+  }
+  params.append("page", reservationFilter.page);
+  params.append("pageSize", reservationFilter.pageSize);
+
+  const queryString = params.toString();
+  const result = await request(`/reservations${queryString ? `?${queryString}` : ""}`);
+  renderReservations(result);
 }
 
 function renderMaintenance(items) {
@@ -131,16 +170,54 @@ function renderMaintenance(items) {
 }
 
 async function loadData() {
-  const [summary, berthItems, reservations, maintenance] = await Promise.all([
+  const [summary, berthItems, maintenance] = await Promise.all([
     request("/summary"),
     request("/berths"),
-    request("/reservations"),
     request("/maintenance")
   ]);
   renderSummary(summary);
   renderBerths(berthItems);
-  renderReservations(reservations);
   renderMaintenance(maintenance);
+  await loadReservations();
+}
+
+function onSearchInput() {
+  clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    reservationFilter.vesselName = $("#searchVesselName").value.trim();
+    reservationFilter.page = 1;
+    loadReservations();
+  }, 300);
+}
+
+function onDateChange() {
+  reservationFilter.dateFrom = $("#dateFrom").value;
+  reservationFilter.dateTo = $("#dateTo").value;
+  reservationFilter.page = 1;
+  loadReservations();
+}
+
+function onClearFilters() {
+  $("#searchVesselName").value = "";
+  $("#dateFrom").value = "";
+  $("#dateTo").value = "";
+  reservationFilter.vesselName = "";
+  reservationFilter.dateFrom = "";
+  reservationFilter.dateTo = "";
+  reservationFilter.page = 1;
+  loadReservations();
+}
+
+function onPrevPage() {
+  if (reservationFilter.page > 1) {
+    reservationFilter.page--;
+    loadReservations();
+  }
+}
+
+function onNextPage() {
+  reservationFilter.page++;
+  loadReservations();
 }
 
 function formDataToObject(form) {
@@ -156,6 +233,8 @@ async function submitReservation(event) {
       body: JSON.stringify(formDataToObject(form))
     });
     form.reset();
+    setDefaultDates();
+    reservationFilter.page = 1;
     await loadData();
     showToast("预约已提交");
   } catch (error) {
@@ -194,6 +273,12 @@ async function handleListAction(event) {
         body: JSON.stringify({ status })
       });
       showToast("预约状态已更新");
+      await Promise.all([request("/summary"), request("/berths"), loadReservations()]).then(
+        ([summary, berthItems]) => {
+          renderSummary(summary);
+          renderBerths(berthItems);
+        }
+      );
     }
     if (maintenanceId) {
       await request(`/maintenance/${encodeURIComponent(maintenanceId)}`, {
@@ -201,8 +286,8 @@ async function handleListAction(event) {
         body: JSON.stringify({ status })
       });
       showToast("维护状态已更新");
+      await loadData();
     }
-    await loadData();
   } catch (error) {
     showToast(error.message);
   }
@@ -222,7 +307,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#maintenanceForm").addEventListener("submit", submitMaintenance);
   $("#reservationList").addEventListener("click", handleListAction);
   $("#maintenanceList").addEventListener("click", handleListAction);
-  $("#refreshBtn").addEventListener("click", () => loadData().then(() => showToast("数据已刷新")));
+  $("#refreshBtn").addEventListener("click", () => {
+    reservationFilter.page = 1;
+    loadData().then(() => showToast("数据已刷新"));
+  });
+
+  $("#searchVesselName").addEventListener("input", onSearchInput);
+  $("#dateFrom").addEventListener("change", onDateChange);
+  $("#dateTo").addEventListener("change", onDateChange);
+  $("#clearFilters").addEventListener("click", onClearFilters);
+  $("#prevPage").addEventListener("click", onPrevPage);
+  $("#nextPage").addEventListener("click", onNextPage);
+
   setDefaultDates();
 
   try {

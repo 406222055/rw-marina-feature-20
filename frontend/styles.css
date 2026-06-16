@@ -414,6 +414,98 @@ textarea:focus {
   background: var(--red);
 }
 
+.small-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: #607176;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 32px;
+  padding: 0 14px;
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.secondary:hover {
+  background: #4a595d;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding: 14px;
+  margin-bottom: 14px;
+  background: #f5f8f9;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-item label {
+  display: inline;
+  width: auto;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.filter-item input[type="text"],
+.filter-item input[type="date"] {
+  width: 160px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.filter-separator {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.filter-actions {
+  margin-left: auto;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 4px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.pagination-info {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-indicator {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 80px;
+  text-align: center;
+}
+
 .toast {
   position: fixed;
   right: 24px;
@@ -464,6 +556,10 @@ textarea:focus {
   .two-column {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .filter-actions {
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 720px) {
@@ -501,5 +597,21 @@ textarea:focus {
   .two-column,
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .filter-item {
+    width: 100%;
+  }
+
+  .filter-item input[type="text"],
+  .filter-item input[type="date"] {
+    width: 100%;
+    flex: 1;
+  }
+
+  .pagination {
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
   }
 }

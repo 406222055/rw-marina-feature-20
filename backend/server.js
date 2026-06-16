@@ -228,13 +228,46 @@ function getRoutes(req, res, pathname) {
   }
 
   if (pathname === "/api/reservations") {
-    const reservations = data.reservations
+    const { searchParams } = new URL(req.url, `http://${req.headers.host}`);
+    const vesselName = searchParams.get("vesselName") || "";
+    const dateFrom = searchParams.get("dateFrom") || "";
+    const dateTo = searchParams.get("dateTo") || "";
+    const page = Number(searchParams.get("page")) || 1;
+    const pageSize = Number(searchParams.get("pageSize")) || 10;
+
+    let reservations = data.reservations
       .map((item) => ({
         ...item,
         berthName: data.berths.find((berth) => berth.id === item.berthId)?.name || item.berthId
       }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    sendJson(res, 200, reservations);
+
+    if (vesselName.trim()) {
+      const keyword = vesselName.trim().toLowerCase();
+      reservations = reservations.filter((item) =>
+        item.vesselName.toLowerCase().includes(keyword)
+      );
+    }
+
+    if (dateFrom) {
+      reservations = reservations.filter((item) => item.startDate >= dateFrom);
+    }
+    if (dateTo) {
+      reservations = reservations.filter((item) => item.endDate <= dateTo);
+    }
+
+    const total = reservations.length;
+    const totalPages = Math.ceil(total / pageSize);
+    const startIndex = (page - 1) * pageSize;
+    const items = reservations.slice(startIndex, startIndex + pageSize);
+
+    sendJson(res, 200, {
+      items,
+      total,
+      totalPages,
+      page,
+      pageSize
+    });
     return true;
   }
 

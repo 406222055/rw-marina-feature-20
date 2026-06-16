@@ -155,7 +155,30 @@
               <h2>预约记录</h2>
               <span>审批、驳回或取消</span>
             </div>
+            <div class="filter-bar">
+              <div class="filter-item">
+                <label>船名搜索</label>
+                <input id="searchVesselName" type="text" placeholder="请输入船名关键词" />
+              </div>
+              <div class="filter-item">
+                <label>靠泊日期</label>
+                <input id="dateFrom" type="date" />
+                <span class="filter-separator">至</span>
+                <input id="dateTo" type="date" />
+              </div>
+              <div class="filter-item filter-actions">
+                <button id="clearFilters" class="secondary" type="button">清空条件</button>
+              </div>
+            </div>
             <div id="reservationList" class="list"></div>
+            <div id="reservationPagination" class="pagination">
+              <span id="reservationTotal" class="pagination-info"></span>
+              <div class="pagination-controls">
+                <button id="prevPage" class="small-action" type="button">上一页</button>
+                <span id="pageIndicator" class="page-indicator"></span>
+                <button id="nextPage" class="small-action" type="button">下一页</button>
+              </div>
+            </div>
           </div>
           <div id="maintenance">
             <div class="section-title">
