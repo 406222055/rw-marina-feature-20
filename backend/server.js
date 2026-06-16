@@ -250,10 +250,10 @@ function getRoutes(req, res, pathname) {
     }
 
     if (dateFrom) {
-      reservations = reservations.filter((item) => item.startDate >= dateFrom);
+      reservations = reservations.filter((item) => item.endDate >= dateFrom);
     }
     if (dateTo) {
-      reservations = reservations.filter((item) => item.endDate <= dateTo);
+      reservations = reservations.filter((item) => item.startDate <= dateTo);
     }
 
     const total = reservations.length;
